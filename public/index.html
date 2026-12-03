@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JWT Inspector</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f8fa;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --code-bg: #f6f8fa;
+      --danger: #cf222e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      height: 52px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .brand {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-email {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn:hover { background: var(--surface); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .empty-state {
+      max-width: 440px;
+      margin: 64px auto;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    .empty-state h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .meta-line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-all;
+      margin-bottom: 16px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 8px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .tab:hover { color: var(--text); }
+
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--primary);
+    }
+
+    .section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .section-head {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 13px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    td.key {
+      width: 220px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    td.val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .raw-token {
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--muted);
+      background: var(--bg);
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">JWT Inspector</div>
+    <div class="header-right">
+      <span id="userEmail" class="user-email"></span>
+      <a id="loginBtn" class="btn btn-primary hidden" href="/login">Sign in with Keycloak</a>
+      <a id="logoutBtn" class="btn hidden" href="/logout">Sign out</a>
+    </div>
+  </header>
+
+  <main>
+    <div id="signedOutView" class="empty-state hidden">
+      <h1>Inspect Keycloak JWT</h1>
+      <p>Sign in with Keycloak to decode the Access Token, ID Token, and UserInfo claims.</p>
+      <div id="issuerBox" class="meta-line"></div>
+      <a class="btn btn-primary" href="/login">Sign in with Keycloak</a>
+    </div>
+
+    <div id="signedInView" class="hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="access" type="button">Access Token</button>
+        <button class="tab" data-tab="id" type="button">ID Token</button>
+        <button class="tab" data-tab="userinfo" type="button">UserInfo</button>
+      </div>
+
+      <div id="claimsSection" class="section">
+        <div class="section-head"><span>Key Claims</span></div>
+        <table id="claimsTable"><tbody></tbody></table>
+      </div>
+
+      <div id="headerSection" class="section">
+        <div class="section-head">
+          <span>JWT Header</span>
+          <button class="btn btn-sm" id="copyHeaderBtn" type="button">Copy JSON</button>
+        </div>
+        <pre id="headerJson"></pre>
+      </div>
+
+      <div class="section">
+        <div class="section-head">
+          <span id="payloadTitle">JWT Payload</span>
+          <button class="btn btn-sm" id="copyPayloadBtn" type="button">Copy JSON</button>
+        </div>
+        <pre id="payloadJson"></pre>
+      </div>
+
+      <div id="rawSection" class="section">
+        <div class="section-head">
+          <span>Raw JWT</span>
+          <button class="btn btn-sm" id="copyRawBtn" type="button">Copy Token</button>
+        </div>
+        <div id="rawToken" class="raw-token"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let sessionData = null;
+    let activeTab = 'access';
+
+    function fmtUnix(sec) {
+      if (typeof sec !== 'number') return String(sec ?? '');
+      return `${sec} (${new Date(sec * 1000).toISOString()})`;
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+    }
+
+    function renderTab() {
+      const claimsBody = document.querySelector('#claimsTable tbody');
+      const headerSection = document.getElementById('headerSection');
+      const rawSection = document.getElementById('rawSection');
+      const claimsSection = document.getElementById('claimsSection');
+      const payloadTitle = document.getElementById('payloadTitle');
+      const headerJson = document.getElementById('headerJson');
+      const payloadJson = document.getElementById('payloadJson');
+      const rawToken = document.getElementById('rawToken');
+
+      claimsBody.innerHTML = '';
+
+      if (activeTab === 'userinfo') {
+        headerSection.classList.add('hidden');
+        rawSection.classList.add('hidden');
+        claimsSection.classList.add('hidden');
+        payloadTitle.textContent = 'UserInfo Response';
+        payloadJson.textContent = JSON.stringify(sessionData.userinfo, null, 2);
+        return;
+      }
+
+      headerSection.classList.remove('hidden');
+      rawSection.classList.remove('hidden');
+      claimsSection.classList.remove('hidden');
+      payloadTitle.textContent = activeTab === 'access' ? 'Access Token Payload' : 'ID Token Payload';
+
+      const tok = activeTab === 'access' ? sessionData.accessToken : sessionData.idToken;
+      const p = tok?.payload || {};
+      const h = tok?.header || {};
+
+      const rows = [
+        ['sub', p.sub],
+        ['email', p.email],
+        ['preferred_username', p.preferred_username],
+        ['name', p.name],
+        ['iss', p.iss],
+        ['aud', Array.isArray(p.aud) ? p.aud.join(', ') : p.aud],
+        ['azp', p.azp],
+        ['alg', h.alg],
+        ['kid', h.kid],
+        ['iat', fmtUnix(p.iat)],
+        ['exp', fmtUnix(p.exp)],
+        ['realm_access.roles', p.realm_access?.roles ? p.realm_access.roles.join(', ') : ''],
+        ['groups', Array.isArray(p.groups) ? p.groups.join(', ') : ''],
+        ['organization', p.organization ? JSON.stringify(p.organization) : ''],
+      ].filter(([, v]) => v !== undefined && v !== null && v !== '');
+
+      for (const [k, v] of rows) {
+        const tr = document.createElement('tr');
+        const tdK = document.createElement('td');
+        tdK.className = 'key';
+        tdK.textContent = k;
+        const tdV = document.createElement('td');
+        tdV.className = 'val';
+        tdV.textContent = String(v);
+        tr.append(tdK, tdV);
+        claimsBody.appendChild(tr);
+      }
+
+      headerJson.textContent = JSON.stringify(h, null, 2);
+      payloadJson.textContent = JSON.stringify(p, null, 2);
+      rawToken.textContent = tok?.raw || '';
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTab = btn.dataset.tab;
+        renderTab();
+      });
+    });
+
+    document.getElementById('copyHeaderBtn').addEventListener('click', (e) => {
+      copyText(document.getElementById('headerJson').textContent, e.currentTarget);
+    });
+    document.getElementById('copyPayloadBtn').addEventListener('click', (e) => {
+      copyText(document.getElementById('payloadJson').textContent, e.currentTarget);
+    });
+    document.getElementById('copyRawBtn').addEventListener('click', (e) => {
+      copyText(document.getElementById('rawToken').textContent, e.currentTarget);
+    });
+
+    fetch('/api/session')
+      .then((r) => r.json())
+      .then((data) => {
+        sessionData = data;
+        if (!data.authenticated) {
+          document.getElementById('issuerBox').textContent = `${data.issuer} (client: ${data.clientId})`;
+          document.getElementById('signedOutView').classList.remove('hidden');
+          document.getElementById('loginBtn').classList.remove('hidden');
+          return;
+        }
+        const email = data.idToken?.payload?.email || data.accessToken?.payload?.preferred_username || '';
+        document.getElementById('userEmail').textContent = email;
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        document.getElementById('signedInView').classList.remove('hidden');
+        renderTab();
+      });
+  </script>
+</body>
+</html>

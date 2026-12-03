@@ -1,0 +1,13 @@
+{
+  "name": "keycloak-jwt-inspector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal Node.js OIDC client for inspecting Keycloak JWT tokens and claims",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
