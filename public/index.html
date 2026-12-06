@@ -245,23 +245,14 @@
     </div>
 
     <div id="signedInView" class="hidden">
-      <div id="bffGuideSection" class="section hidden" dir="rtl" style="text-align:right;">
-        <div class="section-head"><span>شرح الـ BFF Flow — مين عند المتصفح ومين بيبعت الـ Request وفيه إيه؟</span></div>
-        <div style="padding:14px 16px; display:grid; gap:8px; font-size:13px; line-height:1.7;">
-          <div><strong>1) عند المتصفح (Browser):</strong> مفيش أي JWT (<code>localStorage</code> فاضي و<code>document.cookie</code> فاضي). المتصفح معاه <strong>Cookie واحدة بس</strong> (<code>_oauth2_proxy_bff</code>) نوعها <code>HttpOnly; Secure; SameSite=Lax</code> فيها Session ID عشوائي فقط.</div>
-          <div><strong>2) المتصفح → Envoy Gateway:</strong> المتصفح بيبعت الـ Request ومعاه الـ <strong>Cookie</strong> بس — بدون أي <code>Authorization</code> أو JWT.</div>
-          <div><strong>3) Envoy (extAuth) → oauth2-proxy → Redis (DB 15):</strong> Envoy يبعت الـ Cookie لـ <code>oauth2-proxy-bff</code>، فيجيب الـ <strong>Access Token + ID Token</strong> من <strong>Redis</strong> ويرجع لـ Envoy <code>200 OK</code> + الـ JWT في الـ headers.</div>
-          <div><strong>4) Envoy → Backend (jwt-inspector):</strong> Envoy يحقن <code>Authorization: Bearer &lt;JWT&gt;</code> و<code>X-Auth-Request-Access-Token</code> و<code>X-Auth-Request-Email</code> في الـ Request اللي داخل للـ Backend — فـ Backend شايف الـ JWT كامل، والمتصفح مش شايفه خالص.</div>
-          <div><strong>5) بيانات المستخدم للـ Frontend:</strong> بيبعت <code>GET /oauth2/userinfo</code> بالـ Cookie (من Redis)، أو <code>GET /api/session</code> (الـ Backend يفك الـ JWT ويرجع <code>sub</code> و<code>username</code> و<code>organization</code> بدون ما يطلّع الـ JWT للمتصفح).</div>
-        </div>
-      </div>
-
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="access" type="button">Access Token</button>
         <button class="tab" data-tab="id" type="button">ID Token</button>
         <button class="tab" data-tab="userinfo" type="button">UserInfo (/oauth2/userinfo)</button>
         <button class="tab" data-tab="bff" type="button">BFF Proof (Browser vs Backend)</button>
       </div>
+
+      <div id="tabNote" class="meta-line" dir="rtl" style="text-align:right; margin-bottom:14px;"></div>
 
       <div id="claimsSection" class="section">
         <div class="section-head"><span>Key Claims</span></div>
@@ -316,8 +307,16 @@
       const headerSection = document.getElementById('headerSection');
       const rawSection = document.getElementById('rawSection');
       const claimsSection = document.getElementById('claimsSection');
-      const bffGuideSection = document.getElementById('bffGuideSection');
+      const tabNote = document.getElementById('tabNote');
       const payloadTitle = document.getElementById('payloadTitle');
+
+      const tabNotes = {
+        access: 'Access Token: مخزّن في Redis (DB 15) ومخفي عن المتصفح تمامًا — Envoy بيجيبه من oauth2-proxy ويحقنه للـ Backend في X-Auth-Request-Access-Token.',
+        id: 'ID Token: مخزّن في Redis (DB 15) ومخفي عن المتصفح تمامًا — Envoy بيحقنه للـ Backend في Authorization: Bearer.',
+        userinfo: 'UserInfo: الـ Frontend بيجيبه من GET /oauth2/userinfo بالـ HttpOnly Cookie (أو من الـ Backend /api/session) من غير ما الـ JWT يطلع للمتصفح.',
+        bff: 'BFF Proof: المتصفح معاه HttpOnly Cookie بس (localStorage و document.cookie فاضيين)، والـ Backend بيستلم الـ JWT كامل من Envoy.',
+      };
+      tabNote.textContent = tabNotes[activeTab] || '';
       const headerJson = document.getElementById('headerJson');
       const payloadJson = document.getElementById('payloadJson');
       const rawToken = document.getElementById('rawToken');
@@ -427,7 +426,6 @@
           return;
         }
         if (data.mode === 'bff') {
-          document.getElementById('bffGuideSection').classList.remove('hidden');
           const kcLogout = new URL(`${data.issuer}/protocol/openid-connect/logout`);
           kcLogout.searchParams.set('client_id', 'oauth2-proxy-bff');
           kcLogout.searchParams.set('post_logout_redirect_uri', window.location.origin + '/');
