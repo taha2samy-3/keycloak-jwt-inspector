@@ -199,6 +199,50 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/session' && req.method === 'GET') {
+    const authHeader = req.headers['authorization'] || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const bffAccessRaw =
+      req.headers['x-auth-request-access-token'] ||
+      req.headers['x-forwarded-access-token'] ||
+      bearerToken;
+    const bffUser = req.headers['x-auth-request-user'] || '';
+    const bffEmail = req.headers['x-auth-request-email'] || '';
+
+    if (bffAccessRaw || bffUser || bffEmail) {
+      const bffHeaders = {};
+      for (const k of [
+        'x-auth-request-user',
+        'x-auth-request-email',
+        'x-auth-request-preferred-username',
+        'x-auth-request-groups',
+        'x-auth-request-access-token',
+        'x-forwarded-access-token',
+        'authorization',
+      ]) {
+        if (req.headers[k]) {
+          bffHeaders[k] =
+            k.includes('token') || k === 'authorization'
+              ? `${String(req.headers[k]).slice(0, 32)}... (${String(req.headers[k]).length} chars)`
+              : req.headers[k];
+        }
+      }
+      return sendJson(res, 200, {
+        authenticated: true,
+        mode: 'bff',
+        issuer: KEYCLOAK_ISSUER,
+        clientId: 'oauth2-proxy-bff (Envoy extAuth)',
+        bffHeaders,
+        accessToken: decodeJwt(bffAccessRaw),
+        idToken: decodeJwt(bearerToken || bffAccessRaw),
+        userinfo: {
+          user: bffUser || null,
+          email: bffEmail || null,
+          preferredUsername: req.headers['x-auth-request-preferred-username'] || null,
+          groups: req.headers['x-auth-request-groups'] || null,
+        },
+      });
+    }
+
     const sid = cookies.jwt_sid;
     const sess = sid ? sessions.get(sid) : null;
     if (!sess || sess.expiresAt <= Date.now()) {

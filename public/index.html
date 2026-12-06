@@ -248,7 +248,8 @@
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="access" type="button">Access Token</button>
         <button class="tab" data-tab="id" type="button">ID Token</button>
-        <button class="tab" data-tab="userinfo" type="button">UserInfo</button>
+        <button class="tab" data-tab="userinfo" type="button">UserInfo (/oauth2/userinfo)</button>
+        <button class="tab" data-tab="bff" type="button">BFF Proof (Browser vs Backend)</button>
       </div>
 
       <div id="claimsSection" class="section">
@@ -311,12 +312,30 @@
 
       claimsBody.innerHTML = '';
 
+      if (activeTab === 'bff') {
+        headerSection.classList.add('hidden');
+        rawSection.classList.add('hidden');
+        claimsSection.classList.add('hidden');
+        payloadTitle.textContent = 'BFF Proof: Browser vs Envoy -> Backend';
+        payloadJson.textContent = JSON.stringify({
+          browser_sees: {
+            document_cookie: document.cookie || '(empty - _oauth2_proxy_bff is HttpOnly!)',
+            localStorage_keys: Object.keys(localStorage),
+            sessionStorage_keys: Object.keys(sessionStorage),
+            oauth2_userinfo_endpoint: 'GET /oauth2/userinfo',
+            oauth2_userinfo_response: sessionData.oauth2Userinfo || sessionData.userinfo,
+          },
+          backend_received_from_envoy_extAuth: sessionData.bffHeaders || '(not in BFF mode)',
+        }, null, 2);
+        return;
+      }
+
       if (activeTab === 'userinfo') {
         headerSection.classList.add('hidden');
         rawSection.classList.add('hidden');
         claimsSection.classList.add('hidden');
-        payloadTitle.textContent = 'UserInfo Response';
-        payloadJson.textContent = JSON.stringify(sessionData.userinfo, null, 2);
+        payloadTitle.textContent = 'GET /oauth2/userinfo Response (from Redis session)';
+        payloadJson.textContent = JSON.stringify(sessionData.oauth2Userinfo || sessionData.userinfo, null, 2);
         return;
       }
 
@@ -384,7 +403,7 @@
 
     fetch('/api/session')
       .then((r) => r.json())
-      .then((data) => {
+      .then(async (data) => {
         sessionData = data;
         if (!data.authenticated) {
           document.getElementById('issuerBox').textContent = `${data.issuer} (client: ${data.clientId})`;
@@ -392,8 +411,15 @@
           document.getElementById('loginBtn').classList.remove('hidden');
           return;
         }
-        const email = data.idToken?.payload?.email || data.accessToken?.payload?.preferred_username || '';
-        document.getElementById('userEmail').textContent = email;
+        if (data.mode === 'bff') {
+          document.getElementById('logoutBtn').href = '/oauth2/sign_out';
+          try {
+            const ui = await fetch('/oauth2/userinfo', { credentials: 'include' });
+            if (ui.ok) sessionData.oauth2Userinfo = await ui.json();
+          } catch {}
+        }
+        const email = data.userinfo?.email || data.idToken?.payload?.email || data.accessToken?.payload?.preferred_username || '';
+        document.getElementById('userEmail').textContent = data.mode === 'bff' ? `${email} (BFF)` : email;
         document.getElementById('logoutBtn').classList.remove('hidden');
         document.getElementById('signedInView').classList.remove('hidden');
         renderTab();
