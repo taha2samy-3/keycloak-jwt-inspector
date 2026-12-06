@@ -349,8 +349,11 @@
         headerSection.classList.add('hidden');
         rawSection.classList.add('hidden');
         claimsSection.classList.add('hidden');
-        payloadTitle.textContent = 'GET /oauth2/userinfo Response (from Redis session)';
-        payloadJson.textContent = JSON.stringify(sessionData.oauth2Userinfo || sessionData.userinfo, null, 2);
+        payloadTitle.textContent = 'UserInfo: Backend (/api/session from JWT) vs oauth2-proxy (/oauth2/userinfo)';
+        payloadJson.textContent = JSON.stringify({
+          backend_from_jwt: sessionData.userinfo,
+          oauth2_proxy_userinfo: sessionData.oauth2Userinfo || null,
+        }, null, 2);
         return;
       }
 

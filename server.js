@@ -226,19 +226,25 @@ const server = http.createServer(async (req, res) => {
               : req.headers[k];
         }
       }
+      const decodedAccess = decodeJwt(bffAccessRaw);
+      const decodedId = decodeJwt(bearerToken || bffAccessRaw);
+      const p = decodedAccess?.payload || decodedId?.payload || {};
       return sendJson(res, 200, {
         authenticated: true,
         mode: 'bff',
         issuer: KEYCLOAK_ISSUER,
         clientId: 'oauth2-proxy-bff (Envoy extAuth)',
         bffHeaders,
-        accessToken: decodeJwt(bffAccessRaw),
-        idToken: decodeJwt(bearerToken || bffAccessRaw),
+        accessToken: decodedAccess,
+        idToken: decodedId,
         userinfo: {
-          user: bffUser || null,
-          email: bffEmail || null,
-          preferredUsername: req.headers['x-auth-request-preferred-username'] || null,
-          groups: req.headers['x-auth-request-groups'] || null,
+          sub: p.sub || bffUser || null,
+          username: p.preferred_username || req.headers['x-auth-request-preferred-username'] || null,
+          email: p.email || bffEmail || null,
+          name: p.name || null,
+          organization: p.organization || null,
+          groups: p.groups || req.headers['x-auth-request-groups'] || null,
+          roles: p.realm_access?.roles || null,
         },
       });
     }
