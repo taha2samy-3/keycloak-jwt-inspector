@@ -412,7 +412,11 @@
           return;
         }
         if (data.mode === 'bff') {
-          document.getElementById('logoutBtn').href = '/oauth2/sign_out';
+          const kcLogout = new URL(`${data.issuer}/protocol/openid-connect/logout`);
+          kcLogout.searchParams.set('client_id', 'oauth2-proxy-bff');
+          kcLogout.searchParams.set('post_logout_redirect_uri', window.location.origin + '/');
+          if (data.idToken?.raw) kcLogout.searchParams.set('id_token_hint', data.idToken.raw);
+          document.getElementById('logoutBtn').href = `/oauth2/sign_out?rd=${encodeURIComponent(kcLogout.toString())}`;
           try {
             const ui = await fetch('/oauth2/userinfo', { credentials: 'include' });
             if (ui.ok) sessionData.oauth2Userinfo = await ui.json();
