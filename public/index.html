@@ -257,6 +257,17 @@
         <table id="claimsTable"><tbody></tbody></table>
       </div>
 
+      <div id="bffGuideSection" class="section hidden" dir="rtl" style="text-align:right;">
+        <div class="section-head"><span>شرح الـ BFF Flow — مين عند المتصفح ومين بيبعت الـ Request وفيه إيه؟</span></div>
+        <div style="padding:14px 16px; display:grid; gap:10px; font-size:13px; line-height:1.7;">
+          <div><strong>1) إيه اللي موجود عند المتصفح (Browser)؟</strong><br/>مفيش أي JWT في المتصفح (<code>localStorage</code> فاضي و<code>document.cookie</code> فاضي). المتصفح معاه <strong>Cookie واحدة بس</strong> (<code>_oauth2_proxy_bff</code>) نوعها <code>HttpOnly; Secure; SameSite=Lax</code> فيها Session ID عشوائي فقط.</div>
+          <div><strong>2) المتصفح → Envoy Gateway:</strong><br/>المتصفح بيبعت الـ Request (مثلًا <code>GET /api/session</code>) ومعاه الـ <strong>Cookie</strong> بس — بدون أي <code>Authorization</code> header أو JWT.</div>
+          <div><strong>3) Envoy Gateway (extAuth) → oauth2-proxy → Redis (DB 15):</strong><br/>Envoy يوقف الـ Request ويبعت الـ Cookie لـ <code>oauth2-proxy-bff</code>، و<code>oauth2-proxy</code> يجيب الـ <strong>Access Token + ID Token</strong> من <strong>Redis</strong> ويرجع لـ Envoy <code>200 OK</code> ومعاه الـ JWT في الـ headers.</div>
+          <div><strong>4) Envoy Gateway → Backend (jwt-inspector):</strong><br/>Envoy يحقن <code>Authorization: Bearer &lt;JWT&gt;</code> و<code>X-Auth-Request-Access-Token</code> و<code>X-Auth-Request-Email</code> و<code>X-Auth-Request-User</code> في الـ Request اللي داخل للـ Backend — عشان كده الـ Backend شايف الـ JWT كامل، والمتصفح مش شايفه خالص.</div>
+          <div><strong>5) لما الـ Frontend يحتاج بيانات المستخدم:</strong><br/>بيبعت <code>GET /oauth2/userinfo</code> بالـ Cookie، فـ <code>oauth2-proxy</code> يقرأ من Redis ويرجع JSON بسيط (email / user / groups) من غير ما يطلّع الـ JWT للمتصفح.</div>
+        </div>
+      </div>
+
       <div id="headerSection" class="section">
         <div class="section-head">
           <span>JWT Header</span>
@@ -305,6 +316,7 @@
       const headerSection = document.getElementById('headerSection');
       const rawSection = document.getElementById('rawSection');
       const claimsSection = document.getElementById('claimsSection');
+      const bffGuideSection = document.getElementById('bffGuideSection');
       const payloadTitle = document.getElementById('payloadTitle');
       const headerJson = document.getElementById('headerJson');
       const payloadJson = document.getElementById('payloadJson');
@@ -316,6 +328,7 @@
         headerSection.classList.add('hidden');
         rawSection.classList.add('hidden');
         claimsSection.classList.add('hidden');
+        bffGuideSection.classList.remove('hidden');
         payloadTitle.textContent = 'BFF Proof: Browser vs Envoy -> Backend';
         payloadJson.textContent = JSON.stringify({
           browser_sees: {
@@ -329,6 +342,8 @@
         }, null, 2);
         return;
       }
+
+      bffGuideSection.classList.add('hidden');
 
       if (activeTab === 'userinfo') {
         headerSection.classList.add('hidden');
