@@ -250,9 +250,131 @@
         <button class="tab" data-tab="id" type="button">ID Token</button>
         <button class="tab" data-tab="userinfo" type="button">UserInfo (/oauth2/userinfo)</button>
         <button class="tab" data-tab="bff" type="button">BFF Proof (Browser vs Backend)</button>
+        <button class="tab" data-tab="diagrams" type="button">Diagrams (BFF &amp; PKCE)</button>
       </div>
 
       <div id="tabNote" class="meta-line" dir="rtl" style="text-align:right; margin-bottom:14px;"></div>
+
+      <div id="diagramsSection" class="hidden">
+        <div class="section">
+          <div class="section-head"><span>1. BFF Architecture — Browser Holds NO JWT (Envoy extAuth + oauth2-proxy + Redis)</span></div>
+          <div style="padding:16px; overflow-x:auto; background:#fff;">
+            <svg viewBox="0 0 960 300" width="100%" style="max-width:960px; display:block; margin:0 auto; font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#57606a"/>
+                </marker>
+                <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0969da"/>
+                </marker>
+                <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a7f37"/>
+                </marker>
+              </defs>
+
+              <!-- Browser Box -->
+              <rect x="16" y="34" width="180" height="122" rx="8" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+              <text x="106" y="60" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328">Browser (User)</text>
+              <rect x="30" y="72" width="152" height="24" rx="12" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+              <text x="106" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#cf222e">NO JWT / NO Token</text>
+              <text x="106" y="116" text-anchor="middle" font-size="11" fill="#57606a">Only HttpOnly Cookie:</text>
+              <text x="106" y="133" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1f2328">_oauth2_proxy_bff</text>
+
+              <!-- Envoy Box -->
+              <rect x="300" y="34" width="190" height="122" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.5"/>
+              <text x="395" y="60" text-anchor="middle" font-size="13" font-weight="600" fill="#0550ae">Envoy Gateway</text>
+              <text x="395" y="79" text-anchor="middle" font-size="11" fill="#0969da">SecurityPolicy (extAuth)</text>
+              <text x="395" y="106" text-anchor="middle" font-size="10.5" fill="#1f2328">1. Forwards Cookie</text>
+              <text x="395" y="124" text-anchor="middle" font-size="10.5" fill="#1f2328">2. Injects JWT headers</text>
+              <text x="395" y="142" text-anchor="middle" font-size="10.5" fill="#1f2328">3. Never leaks JWT out</text>
+
+              <!-- Backend Box -->
+              <rect x="740" y="34" width="204" height="122" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.5"/>
+              <text x="842" y="60" text-anchor="middle" font-size="13" font-weight="600" fill="#116329">Backend (API / App)</text>
+              <rect x="758" y="72" width="168" height="24" rx="12" fill="#ffffff" stroke="#4ac26b" stroke-width="1"/>
+              <text x="842" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#1a7f37">Receives Full JWT</text>
+              <text x="842" y="116" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1f2328">Authorization: Bearer</text>
+              <text x="842" y="133" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1f2328">X-Auth-Request-*</text>
+
+              <!-- oauth2-proxy Box -->
+              <rect x="300" y="206" width="190" height="74" rx="8" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.5"/>
+              <text x="395" y="232" text-anchor="middle" font-size="13" font-weight="600" fill="#7d4e00">oauth2-proxy-bff</text>
+              <text x="395" y="250" text-anchor="middle" font-size="11" fill="#656d76">1 Replica (BFF Session)</text>
+              <text x="395" y="267" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1f2328">/oauth2/userinfo</text>
+
+              <!-- Redis Box -->
+              <rect x="570" y="206" width="165" height="74" rx="8" fill="#ffebe9" stroke="#ff8182" stroke-width="1.5"/>
+              <text x="652" y="232" text-anchor="middle" font-size="13" font-weight="600" fill="#a40e26">Redis (DB 15)</text>
+              <text x="652" y="250" text-anchor="middle" font-size="10.5" fill="#57606a">Session ID -&gt; JWTs</text>
+              <text x="652" y="267" text-anchor="middle" font-size="10" fill="#57606a">(Access + ID + Refresh)</text>
+
+              <!-- Keycloak Box -->
+              <rect x="16" y="206" width="180" height="74" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+              <text x="106" y="232" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328">Keycloak (trypair)</text>
+              <text x="106" y="250" text-anchor="middle" font-size="10.5" fill="#57606a">OIDC Provider</text>
+              <text x="106" y="267" text-anchor="middle" font-size="10" font-family="monospace" fill="#1f2328">oauth2-proxy-bff</text>
+
+              <!-- Arrows -->
+              <line x1="196" y1="82" x2="298" y2="82" stroke="#0969da" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+              <text x="247" y="74" text-anchor="middle" font-size="10.5" fill="#0969da">Cookie only</text>
+
+              <line x1="490" y1="82" x2="738" y2="82" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+              <text x="614" y="74" text-anchor="middle" font-size="10.5" fill="#1a7f37">Injected Bearer JWT + User Headers</text>
+
+              <line x1="365" y1="156" x2="365" y2="204" stroke="#57606a" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="330" y="184" text-anchor="middle" font-size="10" fill="#57606a">Cookie</text>
+              <line x1="425" y1="204" x2="425" y2="156" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+              <text x="466" y="184" text-anchor="middle" font-size="10" fill="#1a7f37">200 + JWT</text>
+
+              <line x1="490" y1="243" x2="568" y2="243" stroke="#57606a" stroke-width="1.6" marker-end="url(#arr)" marker-start="url(#arr)"/>
+              <text x="529" y="235" text-anchor="middle" font-size="10" fill="#57606a">Lookup</text>
+
+              <line x1="300" y1="243" x2="198" y2="243" stroke="#57606a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+              <text x="249" y="235" text-anchor="middle" font-size="10" fill="#57606a">OIDC Login</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span>2. OAuth 2.0 + PKCE (S256) Flow — Protecting Authorization Code Exchange</span></div>
+          <div style="padding:16px; overflow-x:auto; background:#fff;">
+            <svg viewBox="0 0 960 270" width="100%" style="max-width:960px; display:block; margin:0 auto; font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;" xmlns="http://www.w3.org/2000/svg">
+              <!-- Actors -->
+              <rect x="24" y="16" width="210" height="54" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.5"/>
+              <text x="129" y="39" text-anchor="middle" font-size="13" font-weight="600" fill="#0550ae">Client (App / BFF)</text>
+              <text x="129" y="57" text-anchor="middle" font-size="10.5" fill="#57606a">Generates secret code_verifier</text>
+
+              <rect x="375" y="16" width="210" height="54" rx="8" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.5"/>
+              <text x="480" y="39" text-anchor="middle" font-size="13" font-weight="600" fill="#7d4e00">PKCE Hash (S256)</text>
+              <text x="480" y="57" text-anchor="middle" font-size="10" font-family="monospace" fill="#1f2328">SHA256(verifier) = challenge</text>
+
+              <rect x="726" y="16" width="210" height="54" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.5"/>
+              <text x="831" y="39" text-anchor="middle" font-size="13" font-weight="600" fill="#116329">Keycloak (Auth Server)</text>
+              <text x="831" y="57" text-anchor="middle" font-size="10.5" fill="#57606a">Stores challenge, verifies verifier</text>
+
+              <!-- Lifelines -->
+              <line x1="129" y1="70" x2="129" y2="250" stroke="#d0d7de" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <line x1="831" y1="70" x2="831" y2="250" stroke="#d0d7de" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+              <!-- Step 1 -->
+              <line x1="129" y1="104" x2="829" y2="104" stroke="#0969da" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+              <text x="480" y="96" text-anchor="middle" font-size="11" fill="#0969da" font-weight="600">1. GET /auth?response_type=code&amp;code_challenge=HASH&amp;code_challenge_method=S256</text>
+
+              <!-- Step 2 -->
+              <line x1="829" y1="144" x2="131" y2="144" stroke="#57606a" stroke-width="1.8" marker-end="url(#arr)"/>
+              <text x="480" y="136" text-anchor="middle" font-size="11" fill="#1f2328">2. User logs in -&gt; Redirect /callback?code=AUTH_CODE (Keycloak saves HASH)</text>
+
+              <!-- Step 3 -->
+              <line x1="129" y1="184" x2="829" y2="184" stroke="#0969da" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+              <text x="480" y="176" text-anchor="middle" font-size="11" fill="#0969da" font-weight="600">3. POST /token (code=AUTH_CODE + code_verifier=SECRET)</text>
+
+              <!-- Step 4 -->
+              <line x1="829" y1="226" x2="131" y2="226" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+              <text x="480" y="218" text-anchor="middle" font-size="11" fill="#1a7f37" font-weight="600">4. Keycloak checks SHA256(code_verifier) == HASH -&gt; Returns Access + ID + Refresh Tokens</text>
+            </svg>
+          </div>
+        </div>
+      </div>
 
       <div id="claimsSection" class="section">
         <div class="section-head"><span>Key Claims</span></div>
@@ -307,6 +429,8 @@
       const headerSection = document.getElementById('headerSection');
       const rawSection = document.getElementById('rawSection');
       const claimsSection = document.getElementById('claimsSection');
+      const diagramsSection = document.getElementById('diagramsSection');
+      const payloadSection = document.getElementById('payloadJson').closest('.section');
       const tabNote = document.getElementById('tabNote');
       const payloadTitle = document.getElementById('payloadTitle');
 
@@ -315,8 +439,21 @@
         id: 'ID Token: مخزّن في Redis (DB 15) ومخفي عن المتصفح تمامًا — Envoy بيحقنه للـ Backend في Authorization: Bearer.',
         userinfo: 'UserInfo: الـ Frontend بيجيبه من GET /oauth2/userinfo بالـ HttpOnly Cookie (أو من الـ Backend /api/session) من غير ما الـ JWT يطلع للمتصفح.',
         bff: 'BFF Proof: المتصفح معاه HttpOnly Cookie بس (localStorage و document.cookie فاضيين)، والـ Backend بيستلم الـ JWT كامل من Envoy.',
+        diagrams: 'رسومات SVG توضيحية: (1) إزاي الـ Browser مش شايل JWT في الـ BFF، و(2) إزاي PKCE (S256) بيحمي الـ Authorization Code.',
       };
       tabNote.textContent = tabNotes[activeTab] || '';
+
+      if (activeTab === 'diagrams') {
+        headerSection.classList.add('hidden');
+        rawSection.classList.add('hidden');
+        claimsSection.classList.add('hidden');
+        payloadSection.classList.add('hidden');
+        diagramsSection.classList.remove('hidden');
+        return;
+      }
+
+      diagramsSection.classList.add('hidden');
+      payloadSection.classList.remove('hidden');
       const headerJson = document.getElementById('headerJson');
       const payloadJson = document.getElementById('payloadJson');
       const rawToken = document.getElementById('rawToken');
